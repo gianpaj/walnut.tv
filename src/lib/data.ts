@@ -11,9 +11,11 @@ export interface Channel {
   subreddit?: string;
   /** One or more 24-character YouTube channel IDs, semicolon separated */
   youtubeChannels?: string;
+  /** Public RSS feed with individual Rumble video links. */
+  rumbleFeed?: string;
   /** Minimum Reddit score for a post to be included */
   minNumOfVotes?: number;
-  /** "new" sorts YouTube results by publishedAt descending */
+  /** "new" sorts uploads by publishedAt descending */
   sortBy?: string;
 }
 

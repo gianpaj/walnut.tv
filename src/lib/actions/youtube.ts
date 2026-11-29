@@ -4,7 +4,7 @@ import type { youtube_v3 } from "@googleapis/youtube";
 import type { FeedIssue, FeedResult } from "@/lib/actions/feed";
 import { getYouTubeChannelIds, type Channel } from "@/lib/data";
 import { isShortDuration } from "@/lib/utils";
-import { interleaveArrays, youtubeThumbnail } from "@/lib/videoService";
+import { interleaveArrays, newestFirst, youtubeThumbnail } from "@/lib/videoService";
 
 const API = "https://www.googleapis.com/youtube/v3";
 
@@ -158,9 +158,7 @@ export async function fetchYouTubeVideos(channel: Channel): Promise<FeedResult> 
   const videos = interleaveArrays(perChannel.map((result) => result.videos));
 
   if (channel.sortBy === "new") {
-    videos.sort(
-      (a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime(),
-    );
+    videos.sort(newestFirst);
   }
 
   return { videos, issues: perChannel.flatMap((result) => result.issues) };

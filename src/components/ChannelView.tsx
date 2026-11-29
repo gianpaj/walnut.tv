@@ -19,18 +19,20 @@ function Message({ children }: { children: React.ReactNode }) {
   );
 }
 
-const YOUTUBE_ISSUE_MESSAGES: Record<FeedIssue["reason"], string> = {
-  "missing-config": "YouTube browsing is unavailable because it is not configured.",
-  "api-denied": "YouTube denied access to the requested videos.",
-  "quota-exceeded": "YouTube's API quota has been reached. Please try again later.",
-  "fetch-failed": "Some YouTube videos could not be retrieved. Please try again later.",
-};
+const YOUTUBE_ISSUE_MESSAGES: Record<Extract<FeedIssue, { source: "youtube" }>["reason"], string> =
+  {
+    "missing-config": "YouTube browsing is unavailable because it is not configured.",
+    "api-denied": "YouTube denied access to the requested videos.",
+    "quota-exceeded": "YouTube's API quota has been reached. Please try again later.",
+    "fetch-failed": "Some YouTube videos could not be retrieved. Please try again later.",
+  };
 
 /** Fetch enabled sources on the server so the video list arrives with the HTML. */
 const ChannelView = async ({ channel, urlPrefix, initialVideoId }: Props) => {
   if (
     !REDDIT_ENABLED &&
     channel.subreddit !== undefined &&
+    !channel.rumbleFeed &&
     getYouTubeChannelIds(channel).length === 0
   ) {
     return <Message>Reddit browsing is temporarily unavailable.</Message>;
@@ -39,11 +41,12 @@ const ChannelView = async ({ channel, urlPrefix, initialVideoId }: Props) => {
   const { videos, issues } = await fetchChannelVideos(channel);
   const issueMessages = [
     ...new Set(
-      issues.map((issue) =>
-        issue.source === "youtube"
-          ? YOUTUBE_ISSUE_MESSAGES[issue.reason]
-          : "Reddit videos could not be retrieved. Please try again later.",
-      ),
+      issues.map((issue) => {
+        if (issue.source === "youtube") return YOUTUBE_ISSUE_MESSAGES[issue.reason];
+        if (issue.source === "rumble")
+          return "Some Rumble videos could not be retrieved. Please try again later.";
+        return "Reddit videos could not be retrieved. Please try again later.";
+      }),
     ),
   ].join(" ");
 

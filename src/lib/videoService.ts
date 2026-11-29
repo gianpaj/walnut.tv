@@ -66,14 +66,24 @@ export function redditPostToVideo({ data }: RedditPost): VideoData | null {
   };
 }
 
-/** Keeps the first occurrence of each YouTube video across all sources. */
-export function dedupeByYouTubeId(videos: VideoData[]): VideoData[] {
+/** YouTube history stores raw IDs. Prefix Rumble's player IDs to keep them distinct. */
+export function videoKey(video: VideoData): string {
+  return video.youtubeId ?? `rumble:${video.rumbleEmbedId}`;
+}
+
+/** Keeps the first occurrence of each playable video across all sources. */
+export function dedupeVideos(videos: VideoData[]): VideoData[] {
   const seen = new Set<string>();
   return videos.filter((video) => {
-    if (seen.has(video.youtubeId)) return false;
-    seen.add(video.youtubeId);
+    const key = videoKey(video);
+    if (seen.has(key)) return false;
+    seen.add(key);
     return true;
   });
+}
+
+export function newestFirst(a: VideoData, b: VideoData): number {
+  return (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0);
 }
 
 /**

@@ -74,9 +74,9 @@ function mockApi(t: TestContext, override: (url: URL) => Response | undefined = 
     "fetch",
     async (input: Parameters<typeof fetch>[0], _init?: RequestInit) => {
       const url = requestUrl(input);
-      assert.equal(url.origin, "https://www.googleapis.com", "Reddit must remain disabled");
       const overridden = override(url);
       if (overridden) return overridden;
+      assert.equal(url.origin, "https://www.googleapis.com", "Reddit must remain disabled");
 
       switch (url.pathname.split("/").pop()) {
         case "channels":
@@ -115,6 +115,86 @@ function mockApi(t: TestContext, override: (url: URL) => Response | undefined = 
 function failure(reason: FeedIssue["reason"]) {
   return { videos: [], issues: [{ source: "youtube", reason }] };
 }
+
+it("merges only long Rumble videos and keeps YouTube when Rumble metadata fails", async (t) => {
+  const rumbleFeed = "https://creator.example/videos.rss";
+  const uploads = [
+    ["vlong", "https://rumble.com/vlong-full-episode.html", "2026-02-01T00:00:00Z"],
+    ["vshort", "https://rumble.com/vshort-clip.html", "2026-02-02T00:00:00Z"],
+    ["vunknown", "https://rumble.com/vunknown-upcoming.html", "2026-02-03T00:00:00Z"],
+    ["vfailed", "https://rumble.com/vfailed-unavailable.html", "2026-02-04T00:00:00Z"],
+    ["bad", "https://rumble.com.example/vbad.html", "2026-02-05T00:00:00Z"],
+  ] as const;
+  const durations: Record<string, number> = { vlong: 181, vshort: 180 };
+  const requested = new Set<string>();
+  mockApi(t, (url) => {
+    if (url.href === rumbleFeed) {
+      return new Response(`<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
+        ${uploads
+          .map(([id, link, date]) => {
+            const item =
+              id === "vlong"
+                ? `<link>https://creator.example/episode</link><content:encoded><![CDATA[
+                    <a href="https://rumble.com/user/Creator">Channel</a>
+                    <a href="${link}?tracking=1">Watch on Rumble</a>
+                  ]]></content:encoded>`
+                : id === "vshort"
+                  ? `<media:player url="${link}"/>`
+                  : `<link>${link}</link>`;
+            return `<item><pubDate>${date}</pubDate>${item}</item>`;
+          })
+          .join("")}
+      </channel></rss>`);
+    }
+    if (url.origin !== "https://rumble.com") return;
+    assert.equal(url.pathname, "/api/Media/oembed.json");
+    assert.deepEqual([...url.searchParams.keys()], ["url"]);
+    const id = uploads.find(([, link]) => link === url.searchParams.get("url"))?.[0];
+    assert.ok(id);
+    requested.add(id);
+    if (id === "vfailed") return new Response(null, { status: 503 });
+    return Response.json({
+      type: "video",
+      duration: durations[id],
+      title: "Full Rumble episode",
+      thumbnail_url: "https://hugh.cdn.rumble.cloud/video/thumbnail.jpg",
+      author_name: "Rumble creator",
+      html: '<iframe src="https://rumble.com/embed/vdifferent/"></iframe>',
+    });
+  });
+
+  const { videos, issues } = await fetchChannelVideos({
+    title: "test",
+    youtubeChannels: "source",
+    rumbleFeed,
+    sortBy: "new",
+  });
+  assert.deepEqual(requested, new Set(["vlong", "vshort", "vunknown", "vfailed"]));
+  assert.equal(videos.length, 5);
+  assert.deepEqual(videos[0], {
+    id: "rumble-vlong",
+    rumbleEmbedId: "vdifferent",
+    publishedAt: "2026-02-01T00:00:00.000Z",
+    title: "Full Rumble episode",
+    thumbnail: "https://hugh.cdn.rumble.cloud/video/thumbnail.jpg",
+    url: "https://rumble.com/vlong-full-episode.html",
+    author: "Rumble creator",
+  });
+  assert.ok(videos.slice(1).every((video) => video.youtubeId?.startsWith("source-")));
+  assert.deepEqual(issues, [{ source: "rumble", reason: "fetch-failed" }]);
+});
+
+it("keeps YouTube when the configured Rumble feed is unavailable", async (t) => {
+  const rumbleFeed = "https://creator.example/unavailable.rss";
+  mockApi(t, (url) => (url.href === rumbleFeed ? new Response(null, { status: 503 }) : undefined));
+  const { videos, issues } = await fetchChannelVideos({
+    title: "test",
+    youtubeChannels: "source",
+    rumbleFeed,
+  });
+  assert.equal(videos.length, 4);
+  assert.deepEqual(issues, [{ source: "rumble", reason: "fetch-failed" }]);
+});
 
 it("reports missing configuration without making a request", async (t) => {
   const fetch = mockApi(t);

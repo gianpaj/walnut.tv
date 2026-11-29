@@ -7,7 +7,7 @@ import { useNavigationPending } from "@/components/providers/NavigationProvider"
 import { loadYouTubeIframeApi } from "@/lib/youtubeIframeApi";
 
 type Props = {
-  video: VideoData;
+  videoId: string;
   /** Fired when the video plays to the end. */
   onEnded?: () => void;
   /** Fired when YouTube refuses to play the video (removed, private, blocked). */
@@ -19,7 +19,7 @@ type Props = {
  * depends on the player events: skipping a video YouTube will not play, and
  * knowing when one finishes. A plain embed reports neither.
  */
-const VideoPlayer = ({ video, onEnded, onError }: Props) => {
+const VideoPlayer = ({ videoId, onEnded, onError }: Props) => {
   const navigationPending = useNavigationPending();
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YT.Player | null>(null);
@@ -29,11 +29,11 @@ const VideoPlayer = ({ video, onEnded, onError }: Props) => {
   // Kept in refs so the player is created once, but always calls the latest
   // handlers and shows the latest video even if it finishes loading late.
   const handlers = useRef({ onEnded, onError });
-  const wantedVideoId = useRef(video.youtubeId);
+  const wantedVideoId = useRef(videoId);
 
   useEffect(() => {
     handlers.current = { onEnded, onError };
-    wantedVideoId.current = video.youtubeId;
+    wantedVideoId.current = videoId;
   });
 
   useEffect(() => {
@@ -88,8 +88,8 @@ const VideoPlayer = ({ video, onEnded, onError }: Props) => {
   useEffect(() => {
     // cueVideoById, not loadVideoById: the live site loads the next video
     // without starting playback on its own.
-    if (readyRef.current) playerRef.current?.cueVideoById(video.youtubeId);
-  }, [video.youtubeId]);
+    if (readyRef.current) playerRef.current?.cueVideoById(videoId);
+  }, [videoId]);
 
   useEffect(() => {
     if (navigationPending && readyRef.current) playerRef.current?.pauseVideo();

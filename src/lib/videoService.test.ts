@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { isShortDuration } from "./utils.ts";
 import {
-  dedupeByYouTubeId,
+  dedupeVideos,
   interleaveArrays,
   isVideoObject,
   redditPostToVideo,
@@ -168,16 +168,18 @@ describe("isVideoObject", () => {
   });
 });
 
-describe("dedupeByYouTubeId", () => {
+describe("dedupeVideos", () => {
   it("keeps the first occurrence of a video across sources", () => {
     const videos = [
       { id: "1", youtubeId: "yt1" },
       { id: "2", youtubeId: "yt2" },
       { id: "3", youtubeId: "yt1" },
+      { id: "rumble-v1", rumbleEmbedId: "yt1" },
+      { id: "rumble-v2", rumbleEmbedId: "yt1" },
     ] as VideoData[];
     assert.deepEqual(
-      dedupeByYouTubeId(videos).map((video) => video.id),
-      ["1", "2"],
+      dedupeVideos(videos).map((video) => video.id),
+      ["1", "2", "rumble-v1"],
     );
   });
 });

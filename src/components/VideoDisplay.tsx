@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
+import { useNavigationPending } from "@/components/providers/NavigationProvider";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import useVideo from "@/hooks/use-video";
 import { cn } from "@/lib/utils";
+import { videoKey } from "@/lib/videoService";
 
 import Footer from "./Footer";
 import VideoPlayer from "./VideoPlayer";
@@ -75,7 +77,7 @@ const VideoList = ({ videos, activeIndex, onSelect, scroll = true, className }: 
       {videos.map((video, index) => {
         const isActive = index === activeIndex;
         // The active video is never dimmed, even once it counts as watched.
-        const isWatched = !isActive && watchedVideos.includes(video.youtubeId);
+        const isWatched = !isActive && watchedVideos.includes(videoKey(video));
 
         return (
           <button
@@ -129,6 +131,7 @@ const VideoList = ({ videos, activeIndex, onSelect, scroll = true, className }: 
 
 const VideoDisplay = ({ videos, urlPrefix, initialVideoId }: Props) => {
   const isDesktop = useIsDesktop();
+  const navigationPending = useNavigationPending();
   const setCurrentVideoWatching = useVideo((state) => state.setCurrentVideoWatching);
   const addToClickedVideos = useVideo((state) => state.addToClickedVideos);
   const addToWatchedVideos = useVideo((state) => state.addToWatchedVideos);
@@ -165,9 +168,10 @@ const VideoDisplay = ({ videos, urlPrefix, initialVideoId }: Props) => {
       // refetch the whole listing.
       replaceVideoUrl(urlPrefix, next.id);
 
-      setCurrentVideoWatching(next.youtubeId);
-      addToClickedVideos(next.youtubeId);
-      addToWatchedVideos(next.youtubeId);
+      const key = videoKey(next);
+      setCurrentVideoWatching(key);
+      addToClickedVideos(key);
+      addToWatchedVideos(key);
     },
     [videos, urlPrefix, setCurrentVideoWatching, addToClickedVideos, addToWatchedVideos],
   );
@@ -183,9 +187,10 @@ const VideoDisplay = ({ videos, urlPrefix, initialVideoId }: Props) => {
   useEffect(() => {
     if (!video) return;
     replaceVideoUrl(urlPrefix, video.id);
-    setCurrentVideoWatching(video.youtubeId);
-    addToClickedVideos(video.youtubeId);
-    addToWatchedVideos(video.youtubeId);
+    const key = videoKey(video);
+    setCurrentVideoWatching(key);
+    addToClickedVideos(key);
+    addToWatchedVideos(key);
   }, [video, urlPrefix, setCurrentVideoWatching, addToClickedVideos, addToWatchedVideos]);
 
   useEffect(() => {
@@ -246,10 +251,26 @@ const VideoDisplay = ({ videos, urlPrefix, initialVideoId }: Props) => {
       )}
     >
       <div className="relative grow basis-0 pb-[47%] [&>*]:absolute [&>*]:inset-0 [&>*]:h-full">
-        <VideoPlayer video={video} onEnded={onVideoEnded} onError={goNext} />
+        {video.rumbleEmbedId === undefined ? (
+          <VideoPlayer videoId={video.youtubeId} onEnded={onVideoEnded} onError={goNext} />
+        ) : navigationPending ? null : (
+          <iframe
+            key={video.rumbleEmbedId}
+            src={`https://rumble.com/embed/${video.rumbleEmbedId}/`}
+            title={video.title}
+            className="w-full"
+            allowFullScreen
+          />
+        )}
       </div>
       <div className={cn("grow basis-0", isDesktop ? "pt-5" : "mx-2.5")}>
-        <a className="block" href={video.url} target="_blank" rel="noopener noreferrer">
+        <a
+          className="block"
+          href={video.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={video.rumbleEmbedId === undefined ? undefined : "Watch on Rumble"}
+        >
           <h2
             className={cn("mb-2.5 mt-5 text-white", isDesktop ? "text-2xl/[1.1]" : "text-lg/[1.1]")}
           >

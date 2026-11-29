@@ -2,7 +2,7 @@ import "server-only";
 import { getSubreddits, type Channel } from "@/lib/data";
 import { REDDIT_ENABLED } from "@/lib/features";
 import {
-  dedupeByYouTubeId,
+  dedupeVideos,
   interleaveArrays,
   isVideoObject,
   redditPostToVideo,
@@ -108,5 +108,5 @@ export async function fetchRedditVideos(channel: Channel): Promise<VideoData[]> 
     subreddits.map((subreddit) => fetchSubredditVideos(subreddit, minVotes)),
   );
 
-  return dedupeByYouTubeId(interleaveArrays(perSubreddit));
+  return dedupeVideos(interleaveArrays(perSubreddit));
 }
