@@ -12,6 +12,8 @@ A manually curated list of social accounts and individual AI-generated videos fo
 
 - [@baha_jam on X](https://x.com/baha_jam) — Suggested by Gian. Added 2026-11-15.
 
+- [@stonkspark on X](https://x.com/stonkspark) — Suggested by Gian. Added 2026-12-06.
+
 ## Videos
 
 - [TUPACABRA post](https://x.com/tupacabra/status/2121357879341166683) — Suggested by Gian on 2026-11-14. Title, content and production details still to verify; X blocked access to the post during collection.
