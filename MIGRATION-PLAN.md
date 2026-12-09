@@ -4,7 +4,8 @@ This is the canonical checklist for replacing the Vue/jQuery app on `master`
 with the Next.js app on `dev`. Optional product work belongs in [TODO.md](./TODO.md).
 Runtime conventions and environment variables belong in [AGENTS.md](./AGENTS.md).
 
-**Status:** migration implemented and verified; ready for cutover once the owner
+**Status:** migration implemented. Before cutover, retake the B0 and B5
+hosted checks, because the server renders the desktop layout, and the owner
 settles the two decisions in L7. Code inspection
 is not browser verification. Check off an open item only after its acceptance
 criteria pass, or record an explicit decision to accept the difference.
@@ -26,11 +27,11 @@ check after it remain; Reddit work is paused.
 navigation (U1), feed error handling (D1), duration parsing (D2), watched-history
 fixtures (B4), local metadata/assets acceptance (L4), hosted playback (L1),
 upstream access (L2), cache/quota evidence (L3), hosted browser checks for
-U2, U3, B0, B1, B2, B3 and B5, and release-revision validation (L6) on
-`b12bdd8`.
+U2, U3, B1, B2 and B3, and release-revision validation (L6) on `98d9e62`.
 
 | Remaining work | Checklist | What is needed                                                           |
 | -------------- | --------- | ------------------------------------------------------------------------ |
+| Parity         | B0, B5    | Retake the hosted pairs of the server-rendered desktop layout            |
 | Release        | L7        | The cutover and rollback in the cutover note                             |
 | Analytics      | L5        | Verify initial loads and navigation events in GA4 realtime after cutover |
 
@@ -111,10 +112,12 @@ There is no Reddit browser fallback and no three-channel YouTube cap.
       position and mobile Prev/Next/arrows never moved the page; the fixture
       suite covers the short-viewport/orientation matrix. See the
       [hosted browser acceptance note](./.agents/notes/implemented/migration/2026-11-17-hosted-browser-acceptance/README.md).
-- [x] **U3: Name the mobile menu control.** The trigger is named
-      “Open navigation menu.” On the hosted app at 390×844, keyboard opening,
-      choosing a category by keyboard (dialog gone within 300 ms, focus back on
-      the trigger) and Escape with focus return pass. See the
+- [x] **U3: Name the mobile menu control.** Screen readers hear the trigger
+      as “Category hustle”: a visually hidden “Category” before the current
+      channel. The fixture suite covers keyboard opening, choosing a category
+      by keyboard (menu closed, focus back on the trigger) and Escape with
+      focus return. The hosted run at 390×844 passed the same checks on the
+      earlier dialog menu. See the
       [hosted browser acceptance note](./.agents/notes/implemented/migration/2026-11-17-hosted-browser-acceptance/README.md).
 - [x] **D1: Distinguish empty, failed, quota-exhausted and partial feeds.**
       Fetchers return successful videos plus allowlisted issue codes. Only explicit
@@ -162,7 +165,7 @@ a functioning Next.js preview with real API access on desktop and mobile.
 Use controlled fixtures for failures and boundary cases; record the tested
 revision, browser and result. Unit coverage does not establish browser parity.
 
-- [x] **B0: Screenshot-based UI parity.** Compare the Next.js app with
+- [ ] **B0: Screenshot-based UI parity.** Compare the Next.js app with
       `http://walnut.tv` (follow any HTTPS redirect) or a running checkout of
       `master`, this repository's main branch. Use `agent-browser` to capture
       paired screenshots at matching desktop and mobile viewport sizes, routes
@@ -182,6 +185,8 @@ revision, browser and result. Unit coverage does not establish browser parity.
       the whole page 50px, and at 844×390 legacy's layout breaks (a 17px
       player) while the new app keeps a full-width player.
       See the [hosted parity recheck](./.agents/notes/implemented/migration/2026-11-18-hosted-parity-recheck/README.md).
+      Retake the pairs on a hosted Preview of `98d9e62` or later: the layout
+      switch at 993px is CSS, so the server HTML has the desktop layout.
 
 - [x] **B1: Routing.** Every configured category, both deep-link route shapes,
       `?v=`, reload, navbar changes, Back/Forward, the logo and unknown-route
@@ -208,12 +213,14 @@ revision, browser and result. Unit coverage does not establish browser parity.
       intact. Marking a video watched on selection, not playback/completion,
       matches legacy. The active row stays distinct from watched rows. Use seeded
       data on preview: localStorage does not cross origins.
-- [x] **B5: Mobile and desktop presentation.** At 1440×900, 390×844, 844×390
+- [ ] **B5: Mobile and desktop presentation.** At 1440×900, 390×844, 844×390
       and 390×568: one player, active highlight, watched label and grey title,
       independent desktop list scrolling and no horizontal scroll. At 844×390
       the title and arrows sit one scroll below the player, and at 390×844 and
       390×568 the active row is below the fold. The theme is forced dark. See
       the [hosted parity recheck](./.agents/notes/implemented/migration/2026-11-18-hosted-parity-recheck/README.md).
+      The fixture suite passes these at every size on `98d9e62`; retake them
+      on the hosted Preview with B0.
 - [ ] **B6: Feed fixtures.** All configured YouTube sources considered,
       newest-first sorting, duration boundary, missing thumbnail variants,
       Reddit hot/vote filters, multiple subreddits, mixed Reddit/YouTube results
@@ -282,6 +289,11 @@ revision, browser and result. Unit coverage does not establish browser parity.
       after cutover. After cutover, verify initial loads and history-based
       navigation in GA4 realtime, and check in DebugView that `page_title` on a
       navbar navigation names the new channel, not the previous one.
+      Every video selection calls `history.replaceState`, which GA4's
+      history-based page views count; legacy changed the URL only for Reddit
+      videos. The owner accepted that page-view counts after cutover do not
+      compare with legacy. Turning history page views off in GA4 would also
+      drop navbar navigations unless the app sends those page views itself.
 - [x] **L6: Reproducible validation.** Frozen-lockfile install, channel check,
       typecheck, lint, tests and production build pass on the release revision.
       Add focused regression tests for the fixes above; helper tests alone do not
@@ -296,6 +308,10 @@ revision, browser and result. Unit coverage does not establish browser parity.
         `b12bdd8` and on `23e8bae`, which adds the desktop footer padding fix.
         B0 and B5 pass on the hosted Preview of the same layout. See the
         [hosted parity recheck](./.agents/notes/implemented/migration/2026-11-18-hosted-parity-recheck/README.md).
+  - [x] Pass the same validation, fixture suite 66 of 66 included
+        (agent-browser 0.45.0), on `98d9e62`, which renders the desktop layout
+        on the server, imports legacy watched history after hydration and
+        closes `/_next/image`. Later commits change only docs and scripts.
 - [ ] **L7: Cutover and rollback.** Review current `master` channel changes,
       finish or explicitly accept the open parity items, update the PR summary,
       and record the deployment target, redirect policy and rollback procedure.
@@ -318,7 +334,8 @@ revision, browser and result. Unit coverage does not establish browser parity.
 
 ## Suggested restart order
 
-1. Complete the cutover (L7), then check analytics (L5). Keep P2 paused while
+1. Retake B0 and B5 on a hosted Preview, complete the cutover (L7), then
+   check analytics (L5). Keep P2 paused while
    Reddit is disabled.
 
 Auth, custom channels, native Reddit playback and sharing UI are not required
