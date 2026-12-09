@@ -14,6 +14,10 @@ const config = {
       },
     },
     extend: {
+      // The legacy breakpoint for the 400px sidebar; useIsDesktop matches it.
+      screens: {
+        desktop: "993px",
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

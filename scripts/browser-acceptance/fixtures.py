@@ -354,7 +354,9 @@ try:
             )
             metrics = js("""(() => {
               const row=document.querySelector('#video-list [data-active]').getBoundingClientRect();
-              const next=document.querySelector('[aria-label="Next video"]')?.getBoundingClientRect() ?? null;
+              // Desktop hides the arrows with CSS; a hidden button counts as absent.
+              const nextButton=document.querySelector('[aria-label="Next video"]');
+              const next=nextButton?.getClientRects().length ? nextButton.getBoundingClientRect() : null;
               const title=document.querySelector('a[href*="youtube.com/watch"]').getBoundingClientRect();
               const viewport=document.querySelector('#video-list').parentElement;
               return {id:playerFixture.current().id,players:document.querySelectorAll('[data-fixture-player]').length,

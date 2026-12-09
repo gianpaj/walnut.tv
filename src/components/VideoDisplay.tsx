@@ -49,7 +49,7 @@ interface VideoListProps {
   videos: VideoData[];
   activeIndex: number;
   onSelect: (index: number) => void;
-  /** Own scroll container (desktop sidebar) vs. scrolling with the page (mobile). */
+  /** Keep the active row in view inside the sidebar (desktop only). */
   scroll?: boolean;
   className?: string;
 }
@@ -62,12 +62,25 @@ const VideoList = ({ videos, activeIndex, onSelect, scroll = true, className }: 
   // Keep the playing video visible when arrow keys move the selection past
   // the edge of the sidebar, or when the sidebar appears at the breakpoint.
   useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || !activeRef.current) return;
-    const item = activeRef.current.getBoundingClientRect();
-    const bounds = viewport.getBoundingClientRect();
-    if (item.top < bounds.top) viewport.scrollTop -= bounds.top - item.top;
-    else if (item.bottom > bounds.bottom) viewport.scrollTop += item.bottom - bounds.bottom;
+    if (!scroll) return;
+    const keepActiveVisible = () => {
+      const viewport = viewportRef.current;
+      if (!viewport || !activeRef.current) return;
+      const item = activeRef.current.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
+      if (item.top < bounds.top) viewport.scrollTop -= bounds.top - item.top;
+      else if (item.bottom > bounds.bottom) viewport.scrollTop += item.bottom - bounds.bottom;
+    };
+    keepActiveVisible();
+    // The server-rendered sidebar can be measured before Open Sans loads;
+    // titles then rewrap, rows grow, and the active row drifts out of view.
+    let cancelled = false;
+    void document.fonts.ready.then(() => {
+      if (!cancelled) keepActiveVisible();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeIndex, scroll]);
 
   const items = (
@@ -111,10 +124,13 @@ const VideoList = ({ videos, activeIndex, onSelect, scroll = true, className }: 
     </div>
   );
 
-  if (!scroll) return items;
-
+  // `contents` keeps the list in the page flow when stacked; at the
+  // breakpoint it becomes the sidebar's scroll viewport.
   return (
-    <div ref={viewportRef} className={cn("h-full overflow-y-auto", className)}>
+    <div
+      ref={viewportRef}
+      className={cn("contents desktop:block desktop:h-full desktop:overflow-y-auto", className)}
+    >
       {items}
     </div>
   );
@@ -210,7 +226,7 @@ const VideoDisplay = ({ videos, urlPrefix, initialVideoId }: Props) => {
 
   // Legacy's pixel arrows, shown only in the stacked layout.
   const controls = (
-    <div className="flex justify-between pb-10 pt-5">
+    <div className="flex justify-between pb-10 pt-5 desktop:hidden">
       <button type="button" onClick={goPrev} disabled={index < 1} aria-label="Previous video">
         <Image src="/img/walnut-logo.svg" alt="" width={30} height={45} className="rotate-180" />
       </button>
@@ -234,27 +250,25 @@ const VideoDisplay = ({ videos, urlPrefix, initialVideoId }: Props) => {
   const player = (
     <div
       className={cn(
-        "flex shrink-0 flex-col",
-        isDesktop ? "h-screen px-[30px] pt-[15px]" : "h-[91vh] px-2.5 pt-[5px]",
+        "flex h-[91vh] shrink-0 flex-col px-2.5 pt-[5px]",
+        "desktop:h-screen desktop:px-[30px] desktop:pt-[15px]",
       )}
     >
       <div className="relative grow basis-0 pb-[47%] [&>*]:absolute [&>*]:inset-0 [&>*]:h-full">
         <VideoPlayer video={video} onEnded={onVideoEnded} onError={goNext} />
       </div>
-      <div className={cn("grow basis-0", isDesktop ? "pt-5" : "mx-2.5")}>
+      <div className="mx-2.5 grow basis-0 desktop:mx-0 desktop:pt-5">
         <a className="block" href={video.url} target="_blank" rel="noopener noreferrer">
-          <h2
-            className={cn("mb-2.5 mt-5 text-white", isDesktop ? "text-2xl/[1.1]" : "text-lg/[1.1]")}
-          >
+          <h2 className="mb-2.5 mt-5 text-lg/[1.1] text-white desktop:text-2xl/[1.1]">
             {video.title}
           </h2>
         </a>
       </div>
-      {!isDesktop && controls}
+      {controls}
       {/* The footer row. On desktop it sits at the bottom of the viewport-tall
           box, a short scroll down, as on legacy. Legacy's 1rem bottom padding
           is 10px under Bootstrap 3's root font size. */}
-      <div className={cn("flex grow basis-0 items-end", isDesktop ? "pb-2.5" : "pt-5")}>
+      <div className="flex grow basis-0 items-end pt-5 desktop:pb-2.5 desktop:pt-0">
         <Footer />
       </div>
     </div>
@@ -263,17 +277,18 @@ const VideoDisplay = ({ videos, urlPrefix, initialVideoId }: Props) => {
   // Both layouts share one element tree so the player keeps its position, and
   // keeps playing, when the width crosses the breakpoint. Desktop puts the list
   // in a fixed sidebar on the left; below it, `contents` drops the wrappers and
-  // everything stacks and scrolls with the page.
+  // everything stacks and scrolls with the page. The breakpoint is CSS, not
+  // `isDesktop`, so the server HTML already has the right layout.
   return (
-    <div className={isDesktop ? "flex min-h-0 flex-1" : "contents"}>
-      <div className={isDesktop ? "flex min-w-0 flex-1 flex-col overflow-y-auto" : "contents"}>
+    <div className="contents desktop:flex desktop:min-h-0 desktop:flex-1">
+      <div className="contents desktop:flex desktop:min-w-0 desktop:flex-1 desktop:flex-col desktop:overflow-y-auto">
         {player}
       </div>
       <VideoList
         videos={videos}
         activeIndex={index}
         onSelect={select}
-        className={isDesktop ? "order-first w-[400px] shrink-0" : undefined}
+        className="desktop:order-first desktop:w-[400px] desktop:shrink-0"
         scroll={isDesktop}
       />
     </div>

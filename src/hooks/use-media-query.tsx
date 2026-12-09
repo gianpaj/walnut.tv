@@ -25,7 +25,9 @@ export function useMediaQuery(query: string) {
 }
 
 /**
- * The legacy site's breakpoint. Below it the 400px sidebar would leave the
- * player too narrow, and phones in landscape stay on the stacked layout.
+ * The legacy site's breakpoint, also Tailwind's `desktop` screen. Below it
+ * the 400px sidebar would leave the player too narrow, and phones in
+ * landscape stay on the stacked layout. Layout belongs in `desktop:`
+ * classes, which the server can render; this hook is false until hydration.
  */
 export const useIsDesktop = () => useMediaQuery("(min-width: 993px)");
