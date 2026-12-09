@@ -38,9 +38,9 @@ const union = (a: string[], b: string[]) => Array.from(new Set([...a, ...b]));
 const useVideo = create(
   persist<VideoStore>(
     (set, get) => ({
-      // Seeded from the legacy key so a first-time visitor arriving from the
-      // live site starts with their history already in place.
-      watchedVideos: readLegacyWatchedVideos(),
+      // Empty on the server and during hydration; `merge` adds the stored and
+      // legacy history once the client has rendered the server's markup.
+      watchedVideos: [],
       currentVideoWatching: "",
       clickedVideos: [],
       addToWatchedVideos: (videoId) => {
@@ -72,15 +72,19 @@ const useVideo = create(
     {
       name: "video-storage",
       storage: createJSONStorage(() => localStorage),
-      // Union rather than replace: the seeded legacy ids live on `current`,
-      // anything watched since lives on `persisted`. Idempotent, so it is safe
-      // to run on every rehydrate.
+      // persist calls merge even when nothing is stored yet. The legacy ids
+      // are added here rather than to the initial state, which zustand uses
+      // as the hydration snapshot: ids there would not match the server HTML.
+      // Union rather than replace, and idempotent, so every rehydrate is safe.
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<VideoStore>;
         return {
           ...currentState,
           ...persisted,
-          watchedVideos: union(currentState.watchedVideos, persisted.watchedVideos ?? []),
+          watchedVideos: union(
+            union(currentState.watchedVideos, readLegacyWatchedVideos()),
+            persisted.watchedVideos ?? [],
+          ),
         };
       },
     },
