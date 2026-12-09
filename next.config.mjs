@@ -12,14 +12,9 @@ const nextConfig = {
       permanent: true,
     }));
   },
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "**",
-      },
-    ],
-  },
+  // Every <Image> is unoptimized; this also keeps /_next/image closed, so it
+  // cannot proxy arbitrary images on our domain and bill.
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

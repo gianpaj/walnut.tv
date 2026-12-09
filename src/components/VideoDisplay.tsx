@@ -89,14 +89,7 @@ const VideoList = ({ videos, activeIndex, onSelect, scroll = true, className }: 
             onClick={() => onSelect(index)}
           >
             <div className="relative mr-[15px] shrink-0">
-              <Image
-                src={video.thumbnail}
-                alt=""
-                width={125}
-                height={70}
-                className="w-[125px]"
-                unoptimized
-              />
+              <Image src={video.thumbnail} alt="" width={125} height={70} className="w-[125px]" />
               {isWatched && (
                 <span className="absolute left-0 top-0 bg-[#1d2122] px-1 py-0.5 text-[8px] text-white">
                   WATCHED
