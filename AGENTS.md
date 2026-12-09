@@ -8,10 +8,10 @@ Guidance for coding agents working in this repository.
 uploads from curated YouTube channels — and plays them in a list-plus-player
 layout. Live at <https://walnut.tv>.
 
-The repo is mid-migration. `master` still runs the original Vue 1 + jQuery
-single-page app and is what walnut.tv serves today. `dev` is the Next.js
-rewrite that will replace it. **Read `MIGRATION-PLAN.md` before starting
-anything substantial** — it records the parity checklist and release gates.
+This is the Next.js app. Until the cutover moves DNS, walnut.tv still serves
+the original Vue 1 + jQuery app from a locked Netlify deploy. **Read
+`MIGRATION-PLAN.md` before starting anything substantial** — it records the
+parity checklist and release gates.
 Reddit requires server-side OAuth; YouTube API quota limits fetching frequency.
 
 ## Stack
@@ -175,7 +175,7 @@ on the deployment host before treating request volume as traffic-independent.
 
 ## Deployment
 
-Production runs on Netlify from `master`; Vercel is the selected Next.js host.
-Use explicit Preview deployments, not production promotion. Read
+Vercel builds `master` for Production; walnut.tv points at it once the
+cutover moves DNS off the locked Netlify deploy. Read
 [deployment configuration](./README.md#deployment) before changing Vercel's
 Git-build or branch policy, and follow the release gates in `MIGRATION-PLAN.md`.

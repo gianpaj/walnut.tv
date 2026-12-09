@@ -12,10 +12,11 @@ Each channel pulls from one of two sources — the hottest video posts in a set
 of subreddits, or the latest uploads from a curated list of YouTube channels —
 and plays them in a list-plus-player layout at <https://walnut.tv>.
 
-> **This branch is the Next.js rewrite.** walnut.tv currently serves the
-> original Vue 1 app from `master`. See [MIGRATION-PLAN.md](./MIGRATION-PLAN.md)
-> for what still stands between this branch and feature parity, and
-> [AGENTS.md](./AGENTS.md) for how the codebase is put together.
+> walnut.tv serves the original Vue 1 app from a locked Netlify deploy until
+> the [cutover steps](./.agents/notes/proposed/migration/2026-11-16-cutover-and-rollback.md)
+> point it at this Next.js app. [MIGRATION-PLAN.md](./MIGRATION-PLAN.md) tracks
+> the remaining release gates, and [AGENTS.md](./AGENTS.md) explains how the
+> codebase is put together.
 
 ## Getting Started
 
@@ -133,17 +134,14 @@ switch and re-enabling requirements.
 
 ## Deployment
 
-Production runs on Netlify from `master`, behind Cloudflare DNS and proxy.
-Merging `dev` into `master` before the
-[cutover steps](./.agents/notes/proposed/migration/2026-11-16-cutover-and-rollback.md)
-would make Netlify publish the Next.js source as a static site, which 404s.
-Vercel is the selected Next.js host;
-`vercel.json` configures frozen pnpm installation and the production build on
-Node 24. Use explicit Preview deployments until the cutover gates pass.
+Vercel hosts the app. `vercel.json` configures frozen pnpm installation and
+the production build on Node 24. Vercel builds every push: `master` deploys to
+the project's Production environment and other branches to Previews.
 
-Vercel builds every push: `dev` deploys to the project's Production
-environment and other branches to Previews. No public domain points at the
-project until the cutover. See the
+walnut.tv points at Vercel once the
+[cutover steps](./.agents/notes/proposed/migration/2026-11-16-cutover-and-rollback.md)
+move DNS. Until then Cloudflare sends it to the locked legacy deploy on
+Netlify, which is also the rollback target. See the
 [preview verification note](./.agents/notes/implemented/migration/2026-09-28-vercel-preview/README.md)
 and [release gates](./MIGRATION-PLAN.md#release-gates).
 
