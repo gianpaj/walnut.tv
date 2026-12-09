@@ -178,7 +178,7 @@ async function main() {
 
     if (success) {
       log("\nNext steps:", "green");
-      log("1. Run: npm run prebuild", "blue");
+      log("1. Run: pnpm check-channels", "blue");
       log("2. Review the changes in channels.js", "blue");
       log("3. Test your changes locally", "blue");
     }
