@@ -258,6 +258,20 @@ try:
             'location.pathname.startsWith("/crypto/") && !document.querySelector("#category-menu:not([hidden])")',
         )
         check("U3 keyboard selects category and closes menu", True, state())
+        # Opened on the category path, before the router knows the video's own path.
+        open_feed("/ai")
+        browser("focus", MENU_BUTTON)
+        browser("press", "Enter")
+        browser("wait", OPEN_MENU)
+        next_video()
+        browser("wait", "--fn", '!document.querySelector("#category-menu:not([hidden])")')
+        browser("press", "ArrowLeft")
+        browser("wait", "500")
+        check(
+            "U3 menu stays closed on return to the video it was opened on",
+            js('!document.querySelector("#category-menu:not([hidden])")'),
+            state(),
+        )
         browser("set", "viewport", "1440", "900")
         open_feed("/hustle?testApi=fail")
         browser("wait", "--text", "The YouTube player could not load.")

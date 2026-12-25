@@ -27,7 +27,7 @@ check after it remain; Reddit work is paused.
 navigation (U1), feed error handling (D1), duration parsing (D2), watched-history
 fixtures (B4), local metadata/assets acceptance (L4), hosted playback (L1),
 upstream access (L2), cache/quota evidence (L3), hosted browser checks for
-U2, U3, B1, B2 and B3, and release-revision validation (L6) on `98d9e62`.
+U2, U3, B1, B2 and B3, and release-revision validation (L6) on `216d3b0`.
 
 | Remaining work | Checklist | What is needed                                                           |
 | -------------- | --------- | ------------------------------------------------------------------------ |
@@ -311,7 +311,10 @@ revision, browser and result. Unit coverage does not establish browser parity.
   - [x] Pass the same validation, fixture suite 66 of 66 included
         (agent-browser 0.45.0), on `98d9e62`, which renders the desktop layout
         on the server, imports legacy watched history after hydration and
-        closes `/_next/image`. Later commits change only docs and scripts.
+        closes `/_next/image`.
+  - [x] Pass the same validation, fixture suite 67 of 67 included, on
+        `216d3b0`, which moves to Next.js 16.4.6 and fixes the phone category
+        menu. Later commits change only docs and scripts.
 - [ ] **L7: Cutover and rollback.** Review current `master` channel changes,
       finish or explicitly accept the open parity items, update the PR summary,
       and record the deployment target, redirect policy and rollback procedure.

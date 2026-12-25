@@ -9,7 +9,7 @@ interface SubredditPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-/** Reddit allows letters, digits and underscores, 3-21 characters. */
+/** Reddit allows letters, digits and underscores, 2-21 characters. */
 const SUBREDDIT_PATTERN = /^\w{2,21}$/;
 
 export async function generateMetadata(
@@ -38,8 +38,8 @@ export default async function SubredditPage({ params, searchParams }: SubredditP
   const { subreddit } = await params;
 
   // No notFound() on a bad name: whether a subreddit exists is Reddit's to
-  // answer, and the fetch happens in the browser. An unusable name simply
-  // yields no videos and lands on the empty state.
+  // answer. An unusable name simply yields no videos and lands on the empty
+  // state.
   const safeName = SUBREDDIT_PATTERN.test(subreddit) ? subreddit : "";
 
   const channel: Channel = {

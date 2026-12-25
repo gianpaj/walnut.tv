@@ -16,9 +16,16 @@ import Logo from "./Logo";
 const Header = () => {
   const pathname = usePathname();
   // Remember where the menu was opened, so any navigation (logo, Back,
-  // choosing a video) closes it without an effect.
-  const [openedOn, setOpenedOn] = useState<string | null>(null);
-  const open = openedOn === pathname;
+  // choosing a video) closes it without an effect. Both paths count: Next
+  // applies a video's replaceState to usePathname in a later transition, and
+  // misses one made before its router mounts.
+  const [openedOn, setOpenedOn] = useState<string[]>([]);
+  // Forget those paths once the router leaves them, or returning to one would
+  // open the menu again.
+  if (openedOn.length > 0 && pathname !== openedOn[0]) {
+    setOpenedOn(pathname === openedOn[1] ? [pathname] : []);
+  }
+  const open = openedOn.includes(pathname);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const current = channels.find((channel) => isActiveChannel(pathname, channel.title));
 
@@ -27,7 +34,7 @@ const Header = () => {
       <NavigationLink
         href={`/${channel.title}`}
         label={channelLabel(channel)}
-        onClick={() => setOpenedOn(null)}
+        onClick={() => setOpenedOn([])}
         className={cn(
           "block px-[14px] py-[15px] font-semibold uppercase leading-5 hover:text-white max-[992px]:px-1.5 max-[992px]:py-2.5 max-[992px]:text-xs/5",
           current === channel ? "text-white" : "text-negative",
@@ -46,7 +53,7 @@ const Header = () => {
           className="flex w-[86px] flex-col items-center min-[993px]:hidden landscape:hidden"
           onKeyDown={(event) => {
             if (event.key !== "Escape" || !open) return;
-            setOpenedOn(null);
+            setOpenedOn([]);
             toggleRef.current?.focus();
           }}
         >
@@ -55,7 +62,7 @@ const Header = () => {
             type="button"
             aria-expanded={open}
             aria-controls="category-menu"
-            onClick={() => setOpenedOn(open ? null : pathname)}
+            onClick={() => setOpenedOn(open ? [] : [pathname, window.location.pathname])}
             className="my-2 rounded border border-[#333] px-2.5 py-[9px] uppercase text-white hover:bg-[#333] focus:bg-[#333]"
           >
             <span className="sr-only">Category </span>
