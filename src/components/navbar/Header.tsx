@@ -20,6 +20,11 @@ const Header = () => {
   // applies a video's replaceState to usePathname in a later transition, and
   // misses one made before its router mounts.
   const [openedOn, setOpenedOn] = useState<string[]>([]);
+  // Forget those paths once the router leaves them, or returning to one would
+  // open the menu again.
+  if (openedOn.length > 0 && pathname !== openedOn[0]) {
+    setOpenedOn(pathname === openedOn[1] ? [pathname] : []);
+  }
   const open = openedOn.includes(pathname);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const current = channels.find((channel) => isActiveChannel(pathname, channel.title));
